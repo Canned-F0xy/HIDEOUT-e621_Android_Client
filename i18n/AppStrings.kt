@@ -283,6 +283,39 @@ interface AppStrings {
     val themeTextLowContrast: String
     val dtextSectionDefault: String
     val dtextSpoilerHint: String
+    fun mullvadInvalidNumber(digits: Int): String
+    val mullvadInvalidAccount: String
+    val mullvadTooManyDevices: String
+    val mullvadExpired: String
+    val mullvadNetworkError: String
+    val mullvadNoRelay: String
+    fun mullvadFailed(msg: String): String
+    val configCannotOpen: String
+    val configTooLarge: String
+    val configNotWireGuard: String
+    val configNoConfInZip: String
+    fun configParseError(detail: String): String
+    val bugReportButton: String
+    val bugReportTitle: String
+    val crashReportTitle: String
+    val bugReportIntro: String
+    val crashReportIntro: String
+    val bugReportDescriptionHint: String
+    val bugReportPreview: String
+    val bugReportHidePreview: String
+    val bugReportPrivacy: String
+    val bugReportShareFailed: String
+    val bugReportChooserTitle: String
+    val bugReportLater: String
+    val bugReportDiscard: String
+    val bugReportCancel: String
+    val bugReportStepsTitle: String
+    val bugReportStep1: String
+    val bugReportStep2: String
+    val bugReportStep3: String
+    val bugReportCopyAndOpen: String
+    val bugReportCopied: String
+    val bugReportShareFile: String
 }
 
 val LocalStrings = staticCompositionLocalOf<AppStrings> { KoStrings }
