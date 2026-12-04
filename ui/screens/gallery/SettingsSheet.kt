@@ -1,5 +1,11 @@
 package com.CannedF0xy.hideout.ui.screens.gallery
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.filled.BugReport
+import com.CannedF0xy.hideout.ui.components.BugReportDialog
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -132,6 +138,21 @@ fun SettingsSheet(
             }
 
             Spacer(Modifier.height(16.dp))
+            var showBugReport by remember { mutableStateOf(false) }
+            if (showBugReport) {
+                BugReportDialog(crash = null, onDismiss = { showBugReport = false }, onSent = { showBugReport = false })
+            }
+            OutlinedButton(
+                onClick = { showBugReport = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(strings.bugReportButton, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 4.dp))
+            }
+            Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Canned-F0xy"))) },
                 modifier = Modifier.fillMaxWidth(),
