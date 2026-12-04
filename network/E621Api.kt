@@ -87,7 +87,7 @@ object NetworkModule {
     private const val RATE_LIMIT_BACKOFF_MS = 1000L
     var api: E621ApiService? = null
 
-    const val DEFAULT_USER_AGENT = "HideoutApp/1.0 (by CannedF0xy on e621)"
+   const val DEFAULT_USER_AGENT = "HIDEOUT / Ver. 2026-12-04 (by Canned-F0xy)"
 
     var username: String = ""
     var apiKey: String = ""
