@@ -1,5 +1,7 @@
 package com.CannedF0xy.hideout
 
+import com.CannedF0xy.hideout.ui.components.CrashReportPrompt
+import com.CannedF0xy.hideout.util.BugReport
 import com.CannedF0xy.hideout.ui.theme.LocalCustomThemeEnabled
 import android.content.Intent
 import android.os.Bundle
@@ -72,6 +74,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        BugReport.install(applicationContext)
         super.onCreate(savedInstanceState)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
 
@@ -132,6 +135,8 @@ class MainActivity : FragmentActivity() {
                             }
                             if (AppLockManager.isLocked && isAppLockEnabled && pinRecord.isNotBlank()) {
                                 LockScreen(pinRecord = pinRecord, isBiometricEnabled = isBiometricEnabled)
+                            } else {
+                                CrashReportPrompt()
                             }
                         }
                     }
