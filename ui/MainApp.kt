@@ -1,5 +1,12 @@
 package com.CannedF0xy.hideout.ui
 
+import kotlinx.coroutines.withContext
+import com.CannedF0xy.hideout.i18n.AppStrings
+import com.CannedF0xy.hideout.vpn.ConfigReadResult
+import com.CannedF0xy.hideout.vpn.WireGuardConfigReader
+import com.CannedF0xy.hideout.vpn.PickConfigFileContract
+import com.CannedF0xy.hideout.vpn.MullvadAccountInput
+import com.CannedF0xy.hideout.vpn.MullvadResult
 import com.CannedF0xy.hideout.util.ApngDecoder
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
@@ -418,12 +425,12 @@ fun MainApp(
             if (setupMode == "MULLVAD") {
                 scope.launch {
                     vpnErrorMessage = null
-                    val success = autoConnectMullvad(mullvadAccountInput, context, appPrefs)
-                    if (success) {
+                    val result = autoConnectMullvad(mullvadAccountInput, context, appPrefs)
+                    if (result is MullvadResult.Success) {
                         isVpnBypassed = true
                         appPrefs.setVpnBypassed(true)
                     } else {
-                        vpnErrorMessage = strings.loginFailedMullvad
+                        vpnErrorMessage = mullvadErrorMessage(result, strings)
                     }
                 }
             } else {
@@ -441,20 +448,23 @@ fun MainApp(
         }
     }
 
-    val filePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val filePickerLauncher = rememberLauncherForActivityResult(PickConfigFileContract()) { uri ->
         uri?.let {
-            try {
-                val inputStream = context.contentResolver.openInputStream(it)
-                if (inputStream != null) {
-                    val text = inputStream.bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
-                    val cleanText = text.replace("\uFEFF", "").trim()
-                    scope.launch { appPrefs.setVpnConfig(cleanText) }
-                    vpnConfig = Config.parse(cleanText.byteInputStream(Charsets.UTF_8))
-                    vpnErrorMessage = null
-                    Toast.makeText(context, strings.configSaved, Toast.LENGTH_SHORT).show()
-                } else { vpnErrorMessage = strings.fileReadFailed }
-            } catch (e: Exception) {
-                vpnErrorMessage = strings.parseFailed
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { WireGuardConfigReader.read(context, it) }
+                when (result) {
+                    is ConfigReadResult.Success -> {
+                        appPrefs.setVpnConfig(result.text)
+                        vpnConfig = result.config
+                        vpnErrorMessage = null
+                        Toast.makeText(context, strings.configSaved, Toast.LENGTH_SHORT).show()
+                    }
+                    ConfigReadResult.CannotOpen -> vpnErrorMessage = strings.configCannotOpen
+                    ConfigReadResult.TooLarge -> vpnErrorMessage = strings.configTooLarge
+                    ConfigReadResult.NotWireGuard -> vpnErrorMessage = strings.configNotWireGuard
+                    ConfigReadResult.NoConfInZip -> vpnErrorMessage = strings.configNoConfInZip
+                    is ConfigReadResult.ParseError -> vpnErrorMessage = strings.configParseError(result.detail.orEmpty())
+                }
             }
         }
     }
@@ -466,7 +476,7 @@ fun MainApp(
             vpnErrorMessage = vpnErrorMessage,
             hasVpnConfig = vpnConfig != null,
             mullvadAccountInput = mullvadAccountInput,
-            onMullvadAccountChange = { mullvadAccountInput = it },
+            onMullvadAccountChange = { mullvadAccountInput = MullvadAccountInput.normalize(it).take(MullvadAccountInput.LENGTH) },
             onSelectConfig = { filePickerLauncher.launch("*/*") },
             onEnableTunnel = {
                 val intent = VpnService.prepare(context)
@@ -488,12 +498,12 @@ fun MainApp(
                 else {
                     scope.launch {
                         vpnErrorMessage = null
-                        val success = autoConnectMullvad(mullvadAccountInput, context, appPrefs)
-                        if (success) {
+                        val result = autoConnectMullvad(mullvadAccountInput, context, appPrefs)
+                        if (result is MullvadResult.Success) {
                             isVpnBypassed = true
                             appPrefs.setVpnBypassed(true)
                         } else {
-                            vpnErrorMessage = strings.loginFailedMullvad
+                            vpnErrorMessage = mullvadErrorMessage(result, strings)
                         }
                     }
                 }
@@ -666,3 +676,14 @@ private const val IMAGE_DISK_CACHE_BYTES = 512L * 1024L * 1024L
 private const val FOLLOW_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private const val TWO_PANE_MIN_WIDTH_DP = 720
 private const val GALLERY_PANE_WEIGHT = 0.45f
+
+private fun mullvadErrorMessage(result: MullvadResult, strings: AppStrings): String = when (result) {
+    is MullvadResult.InvalidNumber -> strings.mullvadInvalidNumber(result.digits)
+    MullvadResult.InvalidAccount -> strings.mullvadInvalidAccount
+    MullvadResult.TooManyDevices -> strings.mullvadTooManyDevices
+    MullvadResult.AccountExpired -> strings.mullvadExpired
+    MullvadResult.Network -> strings.mullvadNetworkError
+    MullvadResult.NoRelay -> strings.mullvadNoRelay
+    is MullvadResult.Failed -> if (result.message.isNullOrBlank()) strings.loginFailedMullvad else strings.mullvadFailed(result.message)
+    MullvadResult.Success -> ""
+}
